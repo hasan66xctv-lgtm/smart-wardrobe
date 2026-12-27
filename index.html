@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#091326" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>خزانتي الذكية</title>
+  <style>
+    :root {
+      --bg: #091326;
+      --card: #10203d;
+      --card-2: #070e1c;
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #1e3a66;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --overlay: rgba(7, 14, 28, 0.72);
+    }
+    body.theme-boy { --bg: #091326; --card: #10203d; --card-2: #070e1c; --accent: #38bdf8; --border: #1e3a66; }
+    body.theme-girl { --bg: #1d0c1b; --card: #2f142c; --card-2: #170815; --accent: #f472b6; --border: #5c2455; }
+    body.theme-emerald { --bg: #071b16; --card: #0e2f26; --card-2: #05130f; --accent: #34d399; --border: #1b5444; }
+    body.theme-slate { --bg: #111318; --card: #1d212b; --card-2: #0c0e12; --accent: #e2e8f0; --border: #333a4b; }
+    body.theme-gold { --bg: #1a1407; --card: #2b210c; --card-2: #120d04; --accent: #facc15; --border: #664e17; }
+    body.theme-violet { --bg: #140926; --card: #231142; --card-2: #0d051a; --accent: #a78bfa; --border: #4c278a; }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 16px;
+      background-color: var(--bg);
+      background-image: var(--custom-bg, none);
+      background-size: cover; background-position: center; background-attachment: fixed;
+      color: var(--text); line-height: 1.5; position: relative;
+    }
+    body.has-custom-bg::before {
+      content: ""; position: fixed; inset: 0; background: var(--overlay); z-index: 0; pointer-events: none;
+    }
+    .container { max-width: 660px; margin: 0 auto; position: relative; z-index: 1; }
+
+    .toast {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%) translateY(-140%);
+      background: var(--card); color: var(--text); border: 1px solid var(--accent);
+      padding: 10px 16px; border-radius: 12px; font-size: 0.9rem; font-weight: 700;
+      z-index: 9999; transition: transform 0.25s ease; max-width: 92vw; text-align: center;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    .welcome-screen { min-height: 85vh; display: flex; justify-content: center; align-items: center; padding: 16px; }
+    .welcome-card { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 28px 20px; text-align: center; }
+    .welcome-card h1 { margin: 0 0 8px; font-size: 1.7rem; }
+    .welcome-card p { color: var(--muted); margin: 0 0 22px; }
+    .gender-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .gender-btn { padding: 22px 14px; border-radius: 16px; border: none; font-size: 1.15rem; font-weight: 800; cursor: pointer; }
+    .gender-boy { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #041322; }
+    .gender-girl { background: linear-gradient(135deg, #db2777, #f472b6); color: #260516; }
+
+    .app-screen { display: none; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .topbar h1 { margin: 0; font-size: 1.35rem; color: var(--accent); }
+    .topbar-sub { font-size: 0.85rem; color: var(--muted); }
+
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .tab-btn { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-weight: 800; cursor: pointer; margin: 0; }
+    .tab-btn.active { background: var(--accent); color: #090d16; border-color: var(--accent); }
+
+    .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 14px; border: 1px solid var(--border); }
+    .card h2 { margin: 0 0 12px; font-size: 1.08rem; color: var(--accent); }
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 4px; }
+    input, button, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); font-size: 0.94rem; margin-bottom: 10px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 0.9rem; cursor: pointer; }
+    .check-row input[type="checkbox"] { width: auto; margin: 0; transform: scale(1.2); accent-color: var(--accent); }
+
+    button.primary { background: var(--accent); color: #090d16; font-weight: 800; border: none; cursor: pointer; }
+    button.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); cursor: pointer; font-weight: 700; }
+    button.success { background: var(--success); color: #052e16; font-weight: 800; border: none; cursor: pointer; }
+    button.danger { background: var(--danger); color: #fff; border: none; cursor: pointer; width: auto; margin: 0; padding: 6px 10px; font-size: 0.8rem; }
+    button.small { width: auto; margin: 0; padding: 6px 10px; font-size: 0.8rem; }
+    button.fav-btn.is-fav { color: #facc15; border-color: #eab308; background: rgba(250, 204, 21, 0.14); }
+    .switch-btn { width: auto; margin: 0; padding: 8px 12px; font-size: 0.85rem; }
+
+    .upload-label { display: flex; align-items: center; justify-content: center; background: var(--card-2); border: 1px solid var(--border); border-radius: 11px; padding: 11px 12px; margin: 0 0 10px; cursor: pointer; font-weight: 700; font-size: 0.9rem; }
+    .preview-box { display: none; align-items: center; gap: 12px; background: var(--card-2); border: 1px dashed var(--accent); border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+    .preview-box img { width: 68px; height: 68px; object-fit: cover; border-radius: 10px; }
+
+    .outfit-box { display: none; margin-top: 12px; background: var(--card-2); border: 1px solid var(--accent); border-radius: 14px; padding: 12px; }
+    .outfit-note { font-size: 0.82rem; color: var(--accent); margin-bottom: 10px; font-weight: 700; }
+    .outfit-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .outfit-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .outfit-card img { width: 100%; height: 125px; object-fit: cover; display: block; background: #050811; }
+    .no-photo { height: 125px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 0.85rem; background: #050811; }
+    .outfit-card-body { padding: 8px 10px; }
+    .outfit-role { font-size: 0.78rem; color: var(--accent); font-weight: 700; }
+    .outfit-name { font-size: 0.92rem; font-weight: 700; }
+    .outfit-color { font-size: 0.78rem; color: var(--muted); }
+
+    .list-item { display: flex; gap: 10px; align-items: center; background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 9px; margin-bottom: 8px; }
+    .thumb, .thumb-placeholder { width: 58px; height: 58px; border-radius: 10px; flex-shrink: 0; background: #050811; }
+    .thumb { object-fit: cover; }
+    .thumb-placeholder { display: flex; align-items: center; justify-content: center; font-size: 0.72rem; color: var(--muted); }
+    .list-info { flex: 1; min-width: 0; }
+    .list-meta { font-size: 0.78rem; color: var(--muted); }
+    .badge { display: inline-block; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; font-weight: 700; margin-right: 4px; }
+    .badge-ok { background: #14532d; color: #86efac; }
+    .badge-laundry { background: #7c2d12; color: #fdba74; }
+    .badge-trash { background: #451a1a; color: #fca5a5; }
+    .actions { display: flex; flex-direction: column; gap: 5px; }
+    .empty { text-align: center; color: var(--muted); padding: 12px; font-size: 0.9rem; }
+    .backup-box { display: none; margin-top: 10px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="container">
+    <section id="welcomeScreen" class="welcome-screen">
+      <div class="welcome-card">
+        <h1 data-i18n="welcomeTitle">أهلاً بك في خزانتي الذكية</h1>
+        <p data-i18n="welcomeSub">اختر القسم لتبدأ — بدون إعلانات</p>
+        <div class="gender-choices">
+          <button type="button" class="gender-btn gender-boy" onclick="enterGender('boy')" data-i18n="boyBtn">👦 ولد</button>
+          <button type="button" class="gender-btn gender-girl" onclick="enterGender('girl')" data-i18n="girlBtn">👧 بنت</button>
+        </div>
+      </div>
+    </section>
+
+    <main id="appScreen" class="app-screen">
+      <div class="topbar">
+        <div>
+          <h1 id="appTitle">خزانة الولد</h1>
+          <div class="topbar-sub" id="welcomeText">أهلاً بك!</div>
+        </div>
+        <button type="button" class="secondary switch-btn" onclick="goWelcome()" data-i18n="switchGender">تغيير القسم</button>
+      </div>
+
+      <div class="tabs">
+        <button type="button" id="tabWardrobe" class="tab-btn active" onclick="switchTab('wardrobe')" data-i18n="tabWardrobe">👕 الخزانة</button>
+        <button type="button" id="tabSettings" class="tab-btn" onclick="switchTab('settings')" data-i18n="tabSettings">⚙️ الإعدادات</button>
+      </div>
+
+      <section id="wardrobeTab">
+        <div class="card">
+          <h2 data-i18n="outfitHeading">1. تنسيقة اليوم</h2>
+          <label data-i18n="obsessedLabel">مهووس بـ...</label>
+          <input type="text" id="obsessedInput" oninput="saveObsessed()" />
+          <div class="grid-2">
+            <div>
+              <label data-i18n="occasionLabel">المناسبة</label>
+              <input type="text" id="filterOccasion" />
+            </div>
+            <div>
+              <label data-i18n="seasonLabel">الجو / الفصل</label>
+              <input type="text" id="filterSeason" />
+            </div>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="favoritesOnlyCheck" />
+            <span data-i18n="favoritesOnly">الاختيار من المفضلات فقط</span>
+          </label>
+          <button type="button" class="primary" onclick="generateOutfit()" data-i18n="generateBtn">✨ اقترح لي لبس اليوم بالصور</button>
+          <div id="outfitResult" class="outfit-box">
+            <div id="outfitNote" class="outfit-note"></div>
+            <div id="outfitGrid" class="outfit-grid"></div>
+            <div id="outfitActions" class="grid-2" style="margin-top:12px;">
+              <button type="button" class="success" onclick="wearCurrentOutfit()" data-i18n="wearBtn">✅ سألبسه (تحديث الغسيل)</button>
+              <button type="button" class="secondary" onclick="generateOutfit()" data-i18n="shuffleBtn">🔄 غير التنسيقة</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="addHeading">2. إضافة قطعة جديدة</h2>
+          <label data-i18n="nameLabel">اسم القطعة</label>
+          <input type="text" id="itemName" />
+          <div class="grid-2">
+            <div>
+              <label data-i18n="catLabel">نوع القطعة</label>
+              <input type="text" id="itemCategory" />
+            </div>
+            <div>
+              <label data-i18n="colorLabel">اللون</label>
+              <input type="text" id="itemColor" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label data-i18n="occasionLabel">المناسبة (أو للجميع)</label>
+              <input type="text" id="itemOccasion" />
+            </div>
+            <div>
+              <label data-i18n="seasonLabel">الفصل (أو للجميع)</label>
+              <input type="text" id="itemSeason" />
+            </div>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="itemFavorite" />
+            <span data-i18n="addToFav">إضافة إلى المفضلات</span>
+          </label>
+          <label data-i18n="photoLabel">صورة القطعة</label>
+          <div class="grid-2">
+            <label class="upload-label">
+              📷 <span data-i18n="cameraBtn">تصوير مباشر</span>
+              <input type="file" id="cameraInput" accept="image/*" capture="environment" onchange="handleImageUpload(event)" style="display:none;" />
+            </label>
+            <label class="upload-label">
+              🖼️ <span data-i18n="galleryBtn">من المعرض</span>
+              <input type="file" id="galleryInput" accept="image/*" onchange="handleImageUpload(event)" style="display:none;" />
+            </label>
+          </div>
+          <div id="previewBox" class="preview-box">
+            <img id="previewImg" alt="preview" />
+            <span style="font-size:0.85rem;color:var(--muted);" data-i18n="photoReady">تم تجهيز الصورة</span>
+          </div>
+          <button type="button" class="primary" onclick="addItem()" data-i18n="saveItemBtn">➕ حفظ القطعة في الخزانة</button>
+        </div>
+
+        <div class="card">
+          <h2><span data-i18n="listHeading">3. قطع هذا القسم</span> (<span id="itemCount">0</span>)</h2>
+          <div id="wardrobeList"></div>
+        </div>
+      </section>
+
+      <section id="settingsTab" class="hidden">
+        <div class="card">
+          <h2>🗑️ <span data-i18n="trashHeading">سلة المحذوفات</span> (<span id="trashCount">0</span>)</h2>
+          <p style="margin:0 0 10px;color:var(--muted);font-size:0.85rem;" data-i18n="trashSub">
+            القطع المحذوفة (مثل العطور المنتهية أو الملابس التالفة) تبقى هنا لتشوفها أو تسترجعها.
+          </p>
+          <button type="button" class="secondary" onclick="emptyTrash()" data-i18n="emptyTrashBtn">تفريغ سلة المحذوفات نهائياً</button>
+          <div id="trashList"></div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="settingsLang">اللغة والاتجاه</h2>
+          <div class="grid-2">
+            <button type="button" class="secondary" onclick="setLang('ar')">العربية (RTL)</button>
+            <button type="button" class="secondary" onclick="setLang('en')">English (LTR)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="settingsTheme">الثيمات والواجهة</h2>
+          <div class="grid-2">
+            <button type="button" class="secondary" data-theme-btn="boy" onclick="applyThemePreset('boy')">أزرق داكن</button>
+            <button type="button" class="secondary" data-theme-btn="girl" onclick="applyThemePreset('girl')">وردي / بنفسجي</button>
+            <button type="button" class="secondary" data-theme-btn="emerald" onclick="applyThemePreset('emerald')">زمردي</button>
+            <button type="button" class="secondary" data-theme-btn="slate" onclick="applyThemePreset('slate')">رمادي هادئ</button>
+            <button type="button" class="secondary" data-theme-btn="gold" onclick="applyThemePreset('gold')">ذهبي ملكي</button>
+            <button type="button" class="secondary" data-theme-btn="violet" onclick="applyThemePreset('violet')">بنفسجي نيون</button>
+          </div>
+          <label data-i18n="customColorLabel">لون مخصص للأزرار والحدود</label>
+          <input type="color" id="customAccentInput" value="#38bdf8" onchange="applyCustomAccent(this.value)" style="height:46px;padding:4px;" />
+          <label data-i18n="customBgLabel">صورة خلفية مخصصة للواجهة</label>
+          <label class="upload-label">
+            🖼️ <span data-i18n="pickBgBtn">اختيار صورة خلفية</span>
+            <input type="file" accept="image/*" onchange="handleBgUpload(event)" style="display:none;" />
+          </label>
+          <button type="button" class="secondary" onclick="resetAppearance()" data-i18n="resetAppearance">إرجاع الواجهة الافتراضية</button>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="settingsBackup">النسخة الاحتياطية</h2>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <button type="button" class="secondary" onclick="exportWardrobe()" data-i18n="exportBtn">⬇️ تصدير نسخة</button>
+            <label class="upload-label" style="margin:0;">
+              ⬆️ <span data-i18n="importFileBtn">استيراد ملف JSON</span>
+              <input type="file" accept="application/json,.json" style="display:none;" onchange="importWardrobeFile(event)" />
+            </label>
+          </div>
+          <button type="button" class="secondary" onclick="toggleBackupBox()" data-i18n="toggleTextBox">عرض / إخفاء نص النسخة</button>
+          <div id="backupBox" class="backup-box">
+            <textarea id="backupText" rows="5"></textarea>
+            <div class="grid-2">
+              <button type="button" class="secondary" onclick="copyBackupText()" data-i18n="copyText">نسخ النص</button>
+              <button type="button" class="primary" onclick="importBackupText()" data-i18n="importText">استيراد من النص</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="settingsSupport">الدعم والخصوصية</h2>
+          <p style="margin:0 0 10px;color:var(--muted);font-size:0.9rem;" data-i18n="supportText">
+            التطبيق يعمل محلياً بالكامل بدون إعلانات. جميع الصور والقطع محفوظة على جهازك فقط.
+          </p>
+          <button type="button" class="secondary" onclick="copySupportInfo()" data-i18n="copySupport">نسخ معلومات الدعم</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "smart_wardrobe_v5";
+    const PREFS_KEY = "smart_wardrobe_prefs_v5";
+    let currentGender = null, pendingImageData = "", currentOutfit = [], toastTimer = null;
+
+    const I18N = {
+      ar: {
+        welcomeTitle: "أهلاً بك في خزانتي الذكية", welcomeSub: "اختر القسم لتبدأ — بدون إعلانات",
+        boyBtn: "👦 ولد", girlBtn: "👧 بنت", switchGender: "تغيير القسم",
+        tabWardrobe: "👕 الخزانة", tabSettings: "⚙️ الإعدادات", outfitHeading: "1. تنسيقة اليوم",
+        obsessedLabel: "مهووس بـ...", occasionLabel: "المناسبة", seasonLabel: "الجو / الفصل",
+        favoritesOnly: "الاختيار من المفضلات فقط", generateBtn: "✨ اقترح لي لبس اليوم بالصور",
+        wearBtn: "✅ سألبسه (تحديث الغسيل)", shuffleBtn: "🔄 غير التنسيقة", addHeading: "2. إضافة قطعة جديدة",
+        nameLabel: "اسم القطعة", catLabel: "نوع القطعة", colorLabel: "اللون", addToFav: "إضافة إلى المفضلات",
+        photoLabel: "صورة القطعة", cameraBtn: "تصوير مباشر", galleryBtn: "من المعرض", photoReady: "تم تجهيز الصورة",
+        saveItemBtn: "➕ حفظ القطعة في الخزانة", listHeading: "3. قطع هذا القسم", trashHeading: "سلة المحذوفات",
+        trashSub: "القطع المحذوفة (مثل العطور المنتهية أو الملابس التالفة) تبقى هنا لتشوفها أو تسترجعها.",
+        emptyTrashBtn: "تفريغ سلة المحذوفات نهائياً", settingsLang: "اللغة والاتجاه", settingsTheme: "الثيمات والواجهة",
+        customColorLabel: "لون مخصص للأزرار والحدود", customBgLabel: "صورة خلفية مخصصة للواجهة",
+        pickBgBtn: "اختيار صورة خلفية", resetAppearance: "إرجاع الواجهة الافتراضية", settingsBackup: "النسخة الاحتياطية",
+        exportBtn: "⬇️ تصدير نسخة", importFileBtn: "استيراد ملف JSON", toggleTextBox: "عرض / إخفاء نص النسخة",
+        copyText: "نسخ النص", importText: "استيراد من النص", settingsSupport: "الدعم والخصوصية",
+        supportText: "التطبيق يعمل محلياً بالكامل بدون إعلانات. جميع الصور والقطع محفوظة على جهازك فقط.",
+        copySupport: "نسخ معلومات الدعم"
+      },
+      en: {
+        welcomeTitle: "Welcome to Smart Wardrobe", welcomeSub: "Choose a section to start — Ad-free",
+        boyBtn: "👦 Boy", girlBtn: "👧 Girl", switchGender: "Switch Section",
+        tabWardrobe: "👕 Wardrobe", tabSettings: "⚙️ Settings", outfitHeading: "1. Today's Outfit",
+        obsessedLabel: "Obsessed with...", occasionLabel: "Occasion", seasonLabel: "Weather / Season",
+        favoritesOnly: "Favorites only", generateBtn: "✨ Suggest Outfit with Photos",
+        wearBtn: "✅ Wear It", shuffleBtn: "🔄 Shuffle Outfit", addHeading: "2. Add New Item",
+        nameLabel: "Item Name", catLabel: "Item Type", colorLabel: "Color", addToFav: "Add to Favorites",
+        photoLabel: "Item Photo", cameraBtn: "Direct Camera", galleryBtn: "From Gallery", photoReady: "Photo ready",
+        saveItemBtn: "➕ Save to Wardrobe", listHeading: "3. Items in Section", trashHeading: "Trash Bin",
+        trashSub: "Deleted items (finished perfumes or worn-out clothes) stay here to view or restore.",
+        emptyTrashBtn: "Empty Trash Permanently", settingsLang: "Language & Direction", settingsTheme: "Themes & Interface",
+        customColorLabel: "Custom accent color", customBgLabel: "Custom background image",
+        pickBgBtn: "Choose background image", resetAppearance: "Reset default appearance", settingsBackup: "Backup & Restore",
+        exportBtn: "⬇️ Export backup", importFileBtn: "Import JSON file", toggleTextBox: "Show / Hide backup text",
+        copyText: "Copy text", importText: "Import from text", settingsSupport: "Support & Privacy",
+        supportText: "Offline ad-free app. All photos and items stay locally on your device.",
+        copySupport: "Copy support info"
+      }
+    };
+
+    const PLACEHOLDERS = {
+      ar: {
+        obsessedInput: "مثال: بناطير سوداء، قمصان زرقاء، ساعات...",
+        filterOccasion: "مثال: دوام، طلعة، للجميع...",
+        filterSeason: "مثال: صيفي، بارد، للجميع...",
+        itemName: "مثال: عطر عود، ساعة ذهبية، حزام...",
+        itemCategory: "بنطرون، عطر، ساعة، حزام...",
+        itemColor: "اكتب اللون بكيفك...",
+        itemOccasion: "مثال: للجميع، دوام...",
+        itemSeason: "مثال: للجميع، صيفي..."
+      },
+      en: {
+        obsessedInput: "e.g. black pants, blue shirts, watches...",
+        filterOccasion: "e.g. work, outing, all...",
+        filterSeason: "e.g. summer, cold, all...",
+        itemName: "e.g. oud perfume, gold watch, belt...",
+        itemCategory: "pants, perfume, watch, belt...",
+        itemColor: "Type any color...",
+        itemOccasion: "e.g. all, work...",
+        itemSeason: "e.g. all, summer..."
+      }
+    };
+
+    const THEME_LABELS = {
+      ar: { boy: "أزرق داكن", girl: "وردي / بنفسجي", emerald: "زمردي", slate: "رمادي هادئ", gold: "ذهبي ملكي", violet: "بنفسجي نيون" },
+      en: { boy: "Dark Blue", girl: "Pink / Purple", emerald: "Emerald", slate: "Soft Slate", gold: "Royal Gold", violet: "Neon Violet" }
+    };
+
+    const DEFAULT_DATA = {
+      boy: [
+        { id: 101, name: "قميص أبيض كلاسيك", category: "قميص", color: "أبيض", occasion: "للجميع", season: "للجميع", favorite: true, status: "available", image: "", lastWorn: 0 },
+        { id: 102, name: "بنطرون جينز كحلي", category: "بنطرون", color: "كحلي", occasion: "للجميع", season: "للجميع", favorite: false, status: "available", image: "", lastWorn: 0 },
+        { id: 103, name: "حذاء رياضي أبيض", category: "حذاء", color: "أبيض", occasion: "للجميع", season: "للجميع", favorite: false, status: "available", image: "", lastWorn: 0 },
+        { id: 104, name: "عطر خشبي منعش", category: "عطر", color: "بني", occasion: "للجميع", season: "للجميع", favorite: true, status: "available", image: "", lastWorn: 0 },
+        { id: 105, name: "ساعة جلد سوداء", category: "ساعة", color: "أسود", occasion: "للجميع", season: "للجميع", favorite: false, status: "available", image: "", lastWorn: 0 }
+      ],
+      girl: [
+        { id: 201, name: "بلوزة ناعمة وردية", category: "بلوزة", color: "وردي", occasion: "للجميع", season: "للجميع", favorite: true, status: "available", image: "", lastWorn: 0 },
+        { id: 202, name: "بنطرون واسع بيج", category: "بنطرون", color: "بيج", occasion: "للجميع", season: "للجميع", favorite: false, status: "available", image: "", lastWorn: 0 },
+        { id: 203, name: "حذاء مريح أبيض", category: "حذاء", color: "أبيض", occasion: "للجميع", season: "للجميع", favorite: false, status: "available", image: "", lastWorn: 0 },
+        { id: 204, name: "عطر زهري مسائي", category: "عطر", color: "وردي", occasion: "للجميع", season: "للجميع", favorite: true, status: "available", image: "", lastWorn: 0 },
+        { id: 205, name: "ساعة ذهبية أنيقة", category: "ساعة", color: "ذهبي", occasion: "للجميع", season: "للجميع", favorite: false, status: "available", image: "", lastWorn: 0 }
+      ],
+      trash: { boy: [], girl: [] }
+    };
+
+    function loadPrefs() { try { return JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; } catch { return {}; } }
+    let prefs = loadPrefs();
+    function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { showToast("تعذر حفظ الخلفية"); } }
+
+    function loadStore() {
+      try {
+        const p = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!p) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        return {
+          boy: Array.isArray(p.boy) ? p.boy : [],
+          girl: Array.isArray(p.girl) ? p.girl : [],
+          trash: { boy: Array.isArray(p.trash?.boy) ? p.trash.boy : [], girl: Array.isArray(p.trash?.girl) ? p.trash.girl : [] }
+        };
+      } catch { return JSON.parse(JSON.stringify(DEFAULT_DATA)); }
+    }
+    let store = loadStore();
+    function saveStore() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch { showToast("المساحة ممتلئة، صدّر نسخة"); }
+      renderList(); renderTrash();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2500);
+    }
+
+    function applyPlaceholders(lang) {
+      const map = PLACEHOLDERS[lang] || PLACEHOLDERS.ar;
+      Object.entries(map).forEach(([id, text]) => { const el = document.getElementById(id); if (el) el.placeholder = text; });
+    }
+
+    function applyThemeLabels(lang) {
+      const map = THEME_LABELS[lang] || THEME_LABELS.ar;
+      document.querySelectorAll("[data-theme-btn]").forEach(btn => {
+        const key = btn.getAttribute("data-theme-btn");
+        if (map[key]) btn.textContent = map[key];
+      });
+    }
+
+    function setLang(lang) {
+      prefs.lang = lang; savePrefs();
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      document.title = lang === "en" ? "Smart Wardrobe" : "خزانتي الذكية";
+      const dict = I18N[lang] || I18N.ar;
+      document.querySelectorAll("[data-i18n]").forEach(el => { const k = el.getAttribute("data-i18n"); if (dict[k]) el.textContent = dict[k]; });
+      applyPlaceholders(lang);
+      applyThemeLabels(lang);
+      updateHeaderTexts();
+      if (currentGender) { renderList(); renderTrash(); }
+    }
+
+    function applyThemePreset(themeName) {
+      prefs.theme = themeName; prefs.customAccent = ""; savePrefs();
+      document.body.classList.remove("theme-boy", "theme-girl", "theme-emerald", "theme-slate", "theme-gold", "theme-violet");
+      document.body.classList.add("theme-" + themeName);
+      document.body.style.removeProperty("--accent");
+    }
+
+    function applyCustomAccent(color) { prefs.customAccent = color; savePrefs(); document.body.style.setProperty("--accent", color); }
+
+    function handleBgUpload(event) {
+      const file = event.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, 900 / img.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          prefs.customBg = canvas.toDataURL("image/jpeg", 0.65); savePrefs(); applyCustomBg(); showToast("تم تعيين الخلفية");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyCustomBg() {
+      if (prefs.customBg) { document.body.style.setProperty("--custom-bg", `url("${prefs.customBg}")`); document.body.classList.add("has-custom-bg"); }
+      else { document.body.style.removeProperty("--custom-bg"); document.body.classList.remove("has-custom-bg"); }
+    }
+
+    function resetAppearance() { prefs.theme = currentGender || "boy"; prefs.customAccent = ""; prefs.customBg = ""; savePrefs(); applyThemePreset(prefs.theme); applyCustomBg(); showToast("تم الإرجاع"); }
+
+    function updateHeaderTexts() {
+      const isEn = (prefs.lang || "ar") === "en";
+      if (currentGender === "boy") { document.getElementById("appTitle").textContent = isEn ? "Boy Wardrobe" : "خزانة الولد"; document.getElementById("welcomeText").textContent = isEn ? "Ready!" : "أهلاً بك! قسم الولد جاهز"; }
+      else if (currentGender === "girl") { document.getElementById("appTitle").textContent = isEn ? "Girl Wardrobe" : "خزانة البنت"; document.getElementById("welcomeText").textContent = isEn ? "Ready!" : "أهلاً بك! قسم البنت جاهز"; }
+    }
+
+    const norm = v => (v || "").trim().toLowerCase();
+    const isNonWashable = cat => ["عطر","perfume","ساعة","ساعات","watch","حزام","أحزمة","احزمة","belt","إكسسوار","اكسسوار","accessory","خاتم","سوار","قلادة","سلسلة","نظارة","حقيبة","شنطة","bag","حذاء","احذية","أحذية","shoe","shoes"].some(k => norm(cat).includes(k));
+    const isUniversalValue = val => { const v = norm(val); return !v || ["جميع","الكل","كل","اي وقت","أي وقت","دائما","دائماً","دايم","all","any"].some(k => v.includes(k)); };
+
+    function enterGender(gender) {
+      currentGender = gender; prefs.lastGender = gender; savePrefs();
+      store[gender].forEach(it => { if (isNonWashable(it.category)) it.status = "available"; });
+      saveStore();
+      document.getElementById("welcomeScreen").style.display = "none";
+      document.getElementById("appScreen").style.display = "block";
+      document.getElementById("outfitResult").style.display = "none";
+      applyThemePreset(prefs.theme || gender);
+      if (prefs.customAccent) { document.body.style.setProperty("--accent", prefs.customAccent); document.getElementById("customAccentInput").value = prefs.customAccent; }
+      applyCustomBg(); updateHeaderTexts();
+      document.getElementById("obsessedInput").value = (prefs.obsessed || {})[gender] || "";
+      switchTab("wardrobe"); renderList(); renderTrash();
+    }
+
+    function goWelcome() { currentGender = null; prefs.lastGender = ""; savePrefs(); document.getElementById("appScreen").style.display = "none"; document.getElementById("welcomeScreen").style.display = "flex"; }
+
+    function switchTab(tab) {
+      const isW = tab === "wardrobe";
+      document.getElementById("wardrobeTab").classList.toggle("hidden", !isW);
+      document.getElementById("settingsTab").classList.toggle("hidden", isW);
+      document.getElementById("tabWardrobe").classList.toggle("active", isW);
+      document.getElementById("tabSettings").classList.toggle("active", !isW);
+      if (!isW) renderTrash();
+    }
+
+    function saveObsessed() { if (!currentGender) return; prefs.obsessed = prefs.obsessed || {}; prefs.obsessed[currentGender] = document.getElementById("obsessedInput").value; savePrefs(); }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, 500 / img.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          pendingImageData = canvas.toDataURL("image/jpeg", 0.72);
+          document.getElementById("previewImg").src = pendingImageData;
+          document.getElementById("previewBox").style.display = "flex";
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addItem() {
+      if (!currentGender) return;
+      const name = document.getElementById("itemName").value.trim();
+      if (!name) { showToast("اكتب اسم القطعة أولاً"); return; }
+      store[currentGender].unshift({
+        id: Date.now(), name,
+        category: document.getElementById("itemCategory").value.trim() || "قطعة",
+        color: document.getElementById("itemColor").value.trim() || "غير محدد",
+        occasion: document.getElementById("itemOccasion").value.trim() || "للجميع",
+        season: document.getElementById("itemSeason").value.trim() || "للجميع",
+        favorite: document.getElementById("itemFavorite").checked,
+        status: "available", image: pendingImageData, lastWorn: 0
+      });
+      ["itemName","itemCategory","itemColor","itemOccasion","itemSeason","cameraInput","galleryInput"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("itemFavorite").checked = false;
+      pendingImageData = ""; document.getElementById("previewBox").style.display = "none";
+      saveStore(); showToast("تمت إضافة القطعة");
+    }
+
+    function toggleFavorite(id) { const item = store[currentGender].find(i => i.id === id); if (item) { item.favorite = !item.favorite; saveStore(); } }
+    function toggleStatus(id) { const item = store[currentGender].find(i => i.id === id); if (item && !isNonWashable(item.category)) { item.status = item.status === "available" ? "laundry" : "available"; saveStore(); } }
+
+    function deleteItem(id) {
+      const idx = store[currentGender].findIndex(i => i.id === id); if (idx === -1) return;
+      const [removed] = store[currentGender].splice(idx, 1);
+      removed.deletedAt = Date.now(); store.trash[currentGender].unshift(removed);
+      saveStore(); showToast("نُقلت إلى سلة المحذوفات");
+    }
+
+    function restoreItem(id) {
+      const idx = store.trash[currentGender].findIndex(i => i.id === id); if (idx === -1) return;
+      const [restored] = store.trash[currentGender].splice(idx, 1);
+      delete restored.deletedAt; restored.status = "available"; store[currentGender].unshift(restored);
+      saveStore(); showToast("تمت استعادة القطعة");
+    }
+
+    function deletePermanent(id) { store.trash[currentGender] = store.trash[currentGender].filter(i => i.id !== id); saveStore(); showToast("تم الحذف نهائياً"); }
+    function emptyTrash() { if (!currentGender || !store.trash[currentGender].length) return; store.trash[currentGender] = []; saveStore(); showToast("تم تفريغ السلة"); }
+
+    function scoreItem(item, occasion, season, obsessedTokens, now) {
+      let s = 0;
+      const text = `${item.name} ${item.category} ${item.color} ${item.occasion} ${item.season}`.toLowerCase();
+      if (!occasion || isUniversalValue(item.occasion) || norm(item.occasion).includes(occasion)) s += 4;
+      if (!season || isUniversalValue(item.season) || norm(item.season).includes(season)) s += 4;
+      if (item.favorite) s += 2;
+      obsessedTokens.forEach(tok => { if (tok && text.includes(tok)) s += 5; });
+      if (!item.lastWorn || (now - item.lastWorn) > 3 * 86400000) s += 2;
+      return s;
+    }
+
+    function generateOutfit() {
+      if (!currentGender) return;
+      const favOnly = document.getElementById("favoritesOnlyCheck").checked;
+      const occasion = norm(document.getElementById("filterOccasion").value);
+      const season = norm(document.getElementById("filterSeason").value);
+      const obsessedRaw = norm(document.getElementById("obsessedInput").value);
+      const obsessedTokens = obsessedRaw.split(/[\s،,]+/).filter(Boolean);
+      const now = Date.now();
+
+      let pool = store[currentGender].filter(i => i.status === "available" || isNonWashable(i.category));
+      let note = "";
+      if (favOnly) {
+        const favPool = pool.filter(i => i.favorite);
+        if (favPool.length) pool = favPool; else note = "ماكو قطع مفضلة متاحة حالياً، تم الاقتراح من باقي الخزانة.";
+      }
+
+      const groups = new Map();
+      pool.forEach(item => { const k = norm(item.category); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(item); });
+      currentOutfit = [];
+      groups.forEach(items => {
+        items.sort((a, b) => (scoreItem(b, occasion, season, obsessedTokens, now) + Math.random() * 1.5) - (scoreItem(a, occasion, season, obsessedTokens, now) + Math.random() * 1.5));
+        currentOutfit.push(items[0]);
+      });
+
+      const box = document.getElementById("outfitResult"), noteEl = document.getElementById("outfitNote"), grid = document.getElementById("outfitGrid"), actions = document.getElementById("outfitActions");
+      box.style.display = "block";
+      if (!currentOutfit.length) { noteEl.textContent = ""; grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">ماكو قطع متاحة حالياً.</div>`; actions.style.display = "none"; return; }
+      if (!note && obsessedRaw) note = `مراعاةً لهوسك بـ: ${obsessedRaw}`;
+      noteEl.textContent = note; actions.style.display = "grid";
+      grid.innerHTML = currentOutfit.map(item => `
+        <div class="outfit-card">
+          ${item.image ? `<img src="${item.image}" alt="${item.name}" />` : `<div class="no-photo">بدون صورة</div>`}
+          <div class="outfit-card-body">
+            <div class="outfit-role">${item.category} ${item.favorite ? "★" : ""}</div>
+            <div class="outfit-name">${item.name}</div>
+            <div class="outfit-color">${item.color}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function wearCurrentOutfit() {
+      if (!currentOutfit.length) return;
+      const now = Date.now();
+      currentOutfit.forEach(chosen => {
+        const found = store[currentGender].find(i => i.id === chosen.id);
+        if (!found) return;
+        found.lastWorn = now;
+        if (!isNonWashable(found.category)) found.status = "laundry";
+      });
+      saveStore(); document.getElementById("outfitResult").style.display = "none";
+      showToast("تم تسجيل اللبس (العطور والإكسسوارات تبقى متاحة)");
+    }
+
+    function toggleBackupBox() { const box = document.getElementById("backupBox"), ta = document.getElementById("backupText"); if (!ta.value) ta.value = JSON.stringify(store, null, 2); box.style.display = box.style.display === "block" ? "none" : "block"; }
+    function exportWardrobe() {
+      const jsonStr = JSON.stringify(store, null, 2);
+      document.getElementById("backupText").value = jsonStr; document.getElementById("backupBox").style.display = "block";
+      try {
+        const blob = new Blob([jsonStr], { type: "application/json" }), url = URL.createObjectURL(blob), a = document.createElement("a");
+        a.href = url; a.download = "wardrobe-backup.json"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        showToast("تم تجهيز التصدير");
+      } catch { showToast("انسخ النص من الأسفل"); }
+    }
+    function copyBackupText() { const ta = document.getElementById("backupText"); navigator.clipboard?.writeText(ta.value).then(() => showToast("تم النسخ"), () => { ta.select(); document.execCommand("copy"); showToast("تم النسخ"); }); }
+    function applyImportedJson(text) {
+      try {
+        const data = JSON.parse(text);
+        if (Array.isArray(data.boy) && Array.isArray(data.girl)) {
+          store = { boy: data.boy, girl: data.girl, trash: { boy: Array.isArray(data.trash?.boy) ? data.trash.boy : [], girl: Array.isArray(data.trash?.girl) ? data.trash.girl : [] } };
+          saveStore(); showToast("تم الاستيراد بنجاح");
+        } else showToast("صيغة غير مطابقة");
+      } catch { showToast("تعذر قراءة JSON"); }
+    }
+    function importBackupText() { const t = document.getElementById("backupText").value.trim(); if (t) applyImportedJson(t); }
+    function importWardrobeFile(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => applyImportedJson(ev.target.result); r.readAsText(f); }
+    function copySupportInfo() { const info = "Smart Wardrobe - Offline ad-free app. Local storage only."; navigator.clipboard?.writeText(info).then(() => showToast("تم النسخ"), () => showToast(info)); }
+    const formatDate = ts => { if (!ts) return ""; try { return new Date(ts).toLocaleDateString("ar-IQ"); } catch { return ""; } };
+
+    function renderList() {
+      if (!currentGender) return;
+      const isEn = (prefs.lang || "ar") === "en";
+      const list = store[currentGender], container = document.getElementById("wardrobeList");
+      document.getElementById("itemCount").textContent = list.length;
+      if (!list.length) { container.innerHTML = `<div class="empty">${isEn ? "Section is empty. Add your first item." : "القسم فارغ، أضف أول قطعة."}</div>`; return; }
+      container.innerHTML = list.map(item => {
+        const noWash = isNonWashable(item.category);
+        return `
+          <div class="list-item">
+            ${item.image ? `<img class="thumb" src="${item.image}" alt="${item.name}" />` : `<div class="thumb-placeholder">${isEn ? "No photo" : "بلا صورة"}</div>`}
+            <div class="list-info">
+              <div><strong>${item.name}</strong> ${noWash ? `<span class="badge badge-ok">${isEn ? "Always ready" : "متاح دائماً"}</span>` : `<span class="badge ${item.status === "available" ? "badge-ok" : "badge-laundry"}">${item.status === "available" ? (isEn ? "Available" : "متاح") : (isEn ? "Laundry" : "بالغسيل")}</span>`}</div>
+              <div class="list-meta">${item.category} • ${item.color}</div>
+            </div>
+            <div class="actions">
+              <button type="button" class="secondary small fav-btn ${item.favorite ? "is-fav" : ""}" onclick="toggleFavorite(${item.id})">${item.favorite ? (isEn ? "★ Fav" : "★ مفضل") : (isEn ? "☆ Fav" : "☆ مفضل")}</button>
+              ${noWash ? "" : `<button type="button" class="secondary small" onclick="toggleStatus(${item.id})">${item.status === "available" ? (isEn ? "Laundry" : "غسيل") : (isEn ? "Available" : "متاح")}</button>`}
+              <button type="button" class="danger" onclick="deleteItem(${item.id})">${isEn ? "Delete" : "حذف"}</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderTrash() {
+      if (!currentGender) return;
+      const isEn = (prefs.lang || "ar") === "en";
+      const list = store.trash[currentGender] || [], container = document.getElementById("trashList");
+      document.getElementById("trashCount").textContent = list.length;
+      if (!list.length) { container.innerHTML = `<div class="empty">${isEn ? "Trash bin is empty." : "سلة المحذوفات فارغة."}</div>`; return; }
+      container.innerHTML = list.map(item => `
+        <div class="list-item">
+          ${item.image ? `<img class="thumb" src="${item.image}" alt="${item.name}" />` : `<div class="thumb-placeholder">${isEn ? "No photo" : "بلا صورة"}</div>`}
+          <div class="list-info">
+            <div><strong>${item.name}</strong> <span class="badge badge-trash">${isEn ? "Deleted" : "محذوف"}</span></div>
+            <div class="list-meta">${item.category} • ${item.color}${item.deletedAt ? ` • ${formatDate(item.deletedAt)}` : ""}</div>
+          </div>
+          <div class="actions">
+            <button type="button" class="secondary small" onclick="restoreItem(${item.id})">${isEn ? "Restore" : "استعادة"}</button>
+            <button type="button" class="danger" onclick="deletePermanent(${item.id})">${isEn ? "Delete forever" : "حذف نهائي"}</button>
+          </div>
+        </div>`).join("");
+    }
+
+    setLang(prefs.lang || "ar");
+    if (prefs.lastGender === "boy" || prefs.lastGender === "girl") enterGender(prefs.lastGender);
+  </script>
+</body>
+</html>
